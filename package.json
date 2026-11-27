@@ -1,0 +1,23 @@
+{
+  "name": "karmasrinew_asp",
+  "version": "1.0.0",
+  "description": "Playwright automation suite to batch update all Service Details tiles in KARMASRI portal",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test tests/service-details-update.spec.js",
+    "test:headed": "playwright test tests/service-details-update.spec.js --headed",
+    "test:all": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "keywords": [
+    "playwright",
+    "automation",
+    "karmasri",
+    "testing"
+  ],
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@types/node": "^26.6.6"
+  }
+}
