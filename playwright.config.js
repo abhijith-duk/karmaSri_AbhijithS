@@ -17,7 +17,8 @@ export default defineConfig({
   /* Reporter to use */
   reporter: [
     ['list'],
-    ['html', { open: 'never' }]
+    ['html', { open: 'never' }],
+    ['allure-playwright', { outputFolder: 'allure-results', detail: true, suiteTitle: true }],
   ],
   use: {
     baseURL: process.env.BASE_URL || 'https://qaaas.cdipd.in',

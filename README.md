@@ -1,6 +1,6 @@
 # KARMASRI Service Details Batch Tile Updater
 
-A robust Playwright automation suite designed to iterate through Service Details tiles in the KARMASRI portal (`https://qaaas.cdipd.in`), automatically selecting **only "Not Saved" tiles**, **preserving existing field values**, setting **Order Date to 21-03-2006**, and updating empty fields.
+A robust Playwright automation suite designed to iterate through Service Details tiles in the KARMASRI portal (`https://qaaas.cdipd.in`), automatically selecting **only "Not Saved" tiles**, **preserving existing field values**, setting **Order Date near the tile's synced Start Date** (within valid joining/retirement bounds), and updating empty fields.
 
 ---
 
@@ -19,7 +19,7 @@ A robust Playwright automation suite designed to iterate through Service Details
      - **Level**: If already chosen, keeps it; otherwise selects `Level 14` (or fallback).
      - **Posting Type**: If already chosen, keeps it; otherwise selects `newPoType` (or fallback).
      - **Phone Number**: If already contains a valid 10-digit number, keeps it; otherwise generates & fills a random 10-digit number.
-     - **Order Date**: Explicitly sets to **`21-03-2006`** (`2006-03-21` in HTML5 format) on all edited tiles to comply with date range constraints.
+     - **Order Date**: Keeps locked/existing valid dates; otherwise inspects the tile's synced Start Date and input `min`/`max` bounds (`Date of Joining` .. `Retirement date`) and sets a valid date right near Start Date.
      - **Other Details**: If text already exists, keeps it; otherwise fills default sample text.
      - **Order Number**: If order number exists, keeps it; otherwise generates & fills a random alphanumeric order number (`ORD...`).
 
@@ -37,9 +37,22 @@ A robust Playwright automation suite designed to iterate through Service Details
 ```
 karmasriNew_ASP/
 ├── tests/
+│   ├── fixtures/
+│   │   ├── sample-document.pdf            # Sample PDF upload fixture
+│   │   └── sample-image.png               # Sample PNG upload fixture
 │   ├── helpers/
-│   │   └── utils.js                       # Field check & fill helpers, dropdown handlers, random generators
-│   └── service-details-update.spec.js     # Main batch update test suite
+│   │   └── utils.js                       # Field check & fill helpers, dropdown handlers, date helpers
+│   ├── pages/
+│   │   ├── ProfileBasePage.js             # Shared auth, navigation, modal, validation, and sign-out
+│   │   ├── DeputationDetailsPage.js       # Section 3 Page Object class
+│   │   ├── TrainingDetailsPage.js         # Section 4 Page Object class
+│   │   ├── AwardsPublicationsPage.js      # Section 5 Page Object class
+│   │   └── DisabilityDetailsPage.js       # Section 6 Page Object class
+│   ├── awards-publications.spec.js        # Awards multi-tile, duplicate, and negative tests
+│   ├── deputation-details.spec.js         # Deputation multi-tile, duplicate, and negative tests
+│   ├── disability-details.spec.js         # Disability multi-tile, duplicate, and negative tests
+│   ├── training-details.spec.js           # Training multi-tile, duplicate, and negative tests
+│   └── service-details-update.spec.js     # Service Details batch update suite
 ├── playwright.config.js                   # Playwright configuration (20 min timeout, Chromium)
 ├── package.json                           # NPM scripts & dependencies
 └── README.md                              # Documentation
@@ -75,7 +88,17 @@ $env:BASE_URL="https://qaaas.cdipd.in"
 npm test
 ```
 
-### 5. View Test Report
+### 5. View Playwright HTML Report
 ```bash
 npm run test:report
+```
+
+### 6. Generate & Open Allure Reports
+```bash
+npm run allure:generate
+npm run allure:open
+```
+Or serve results directly in one step:
+```bash
+npm run allure:serve
 ```

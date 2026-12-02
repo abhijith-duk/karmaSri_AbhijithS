@@ -30,6 +30,56 @@ export function generateRandomDate(startYear = 2018, endYear = 2024) {
 }
 
 /**
+ * Shifts a YYYY-MM-DD date string by the specified number of days in UTC.
+ * @param {string} isoDate
+ * @param {number} deltaDays
+ * @returns {string|null}
+ */
+export function shiftIsoDate(isoDate, deltaDays) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec((isoDate || '').trim());
+  if (!match) return null;
+  const dt = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + deltaDays));
+  return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * Computes a valid Order Date (YYYY-MM-DD) close to the tile's synced Start Date
+ * while strictly respecting any HTML5 min/max constraints on the Order Date input.
+ *
+ * @param {{ startValue?: string, minDate?: string, maxDate?: string }} params
+ * @returns {string}
+ */
+export function computeOrderDateNearStartDate({ startValue = '', minDate = '', maxDate = '' } = {}) {
+  const isIso = (val) => /^\d{4}-\d{2}-\d{2}$/.test((val || '').trim());
+  const start = isIso(startValue) ? startValue.trim() : '';
+  const min = isIso(minDate) ? minDate.trim() : '';
+  const max = isIso(maxDate) ? maxDate.trim() : '';
+
+  const clamp = (candidate) => {
+    if (min && max && min > max) {
+      return max;
+    }
+    let res = candidate;
+    if (min && res < min) res = min;
+    if (max && res > max) res = max;
+    return res;
+  };
+
+  if (start) {
+    const nearStart = shiftIsoDate(start, -1) || start;
+    return clamp(nearStart);
+  }
+  if (max) {
+    const nearMax = shiftIsoDate(max, -1) || max;
+    return clamp(nearMax);
+  }
+  if (min) {
+    return shiftIsoDate(min, 7) || min;
+  }
+  return '2020-01-15';
+}
+
+/**
  * Generates a random alphanumeric order number (e.g., ORD-7X9K2A).
  * @param {number} [length=8]
  * @returns {string}

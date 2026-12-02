@@ -1,7 +1,9 @@
 import { test, expect } from '@playwright/test';
+import * as allure from 'allure-js-commons';
 import {
   generateRandomPhone,
   generateRandomOrderNo,
+  computeOrderDateNearStartDate,
   selectDropdownIfEmpty,
   fillInputIfEmpty,
 } from './helpers/utils.js';
@@ -10,11 +12,15 @@ test.describe('KARMASRI Service Details Tile Batch Update', () => {
   // Allow ample time for processing all tiles (up to 32+ tiles, 20 minutes)
   test.setTimeout(1200000);
 
-  test('should skip Saved tiles, edit only Not Saved tiles, preserve existing field data, set order date to 21-03-2006, and update empty fields', async ({ page }) => {
-    const email = process.env.LOGIN_EMAIL || 'midhun.sb+103@duk.ac.in';
+  test('should skip Saved tiles, edit only Not Saved tiles, preserve existing field data, set order date near start date, and update empty fields', async ({ page }) => {
+    await allure.epic('KARMASRI Officer Profile');
+    await allure.feature('Service Details');
+    await allure.story('Batch update Not Saved tiles while preserving saved/locked data');
+    await allure.severity('critical');
+    await allure.description('Iterates through all Service Details tiles, skips Saved tiles, populates missing fields while keeping existing/locked values, sets Order Date near Start Date, and signs out.');
+    const email = process.env.LOGIN_EMAIL || 'abhijith.s+103@duk.ac.in';
     const password = process.env.LOGIN_PASSWORD || 'Test@123';
     const baseUrl = process.env.BASE_URL || 'https://qaaas.cdipd.in';
-    const targetOrderDate = '2006-03-21'; // 21-03-2006 in HTML5 YYYY-MM-DD format
 
     console.log(`[Step 1] Navigating to login page: ${baseUrl}/login/`);
     await page.goto(`${baseUrl}/login/`);
@@ -161,15 +167,46 @@ test.describe('KARMASRI Service Details Tile Batch Update', () => {
           (val) => /^\d{10}$/.test(val)
         );
 
-        // 7. Order date: Set to 21-03-2006 (2006-03-21) for all editable tiles (skip if disabled/locked)
+        // 7. Order date: Keep disabled/existing valid in-range date; otherwise compute a date near Start Date within [min, max]
         const orderDateInput = page.locator('#order_date');
         if (await orderDateInput.isVisible()) {
-          if (await orderDateInput.isEnabled()) {
-            await orderDateInput.fill(targetOrderDate);
-            console.log(`  [Order Date] Set to required date: 21-03-2006 (${targetOrderDate})`);
+          const dateMeta = await page.evaluate(() => {
+            const orderEl = document.querySelector('#order_date');
+            const startEl =
+              document.querySelector('#start_date') ||
+              document.querySelector('input[name="start_date"]') ||
+              Array.from(document.querySelectorAll('input[type="date"]')).find((el) => {
+                const containerText = el.closest('div')?.parentElement?.innerText || el.closest('div')?.innerText || '';
+                return /start\s*date/i.test(containerText);
+              });
+            return {
+              disabled: orderEl ? orderEl.disabled : false,
+              orderValue: orderEl ? (orderEl.value || '').trim() : '',
+              minDate: orderEl ? (orderEl.getAttribute('min') || '').trim() : '',
+              maxDate: orderEl ? (orderEl.getAttribute('max') || '').trim() : '',
+              startValue: startEl ? (startEl.value || '').trim() : '',
+            };
+          });
+
+          const isWithinBounds =
+            Boolean(dateMeta.orderValue) &&
+            (!dateMeta.minDate || dateMeta.orderValue >= dateMeta.minDate) &&
+            (!dateMeta.maxDate || dateMeta.orderValue <= dateMeta.maxDate);
+
+          if (dateMeta.disabled) {
+            console.log(`  [Order Date] Field is disabled/locked, keeping existing value: "${dateMeta.orderValue}"`);
+          } else if (isWithinBounds) {
+            console.log(`  [Order Date] Keeping existing valid value: "${dateMeta.orderValue}"`);
           } else {
-            const lockedDate = (await orderDateInput.inputValue() || '').trim();
-            console.log(`  [Order Date] Field is disabled/locked, keeping existing value: "${lockedDate}"`);
+            const computedOrderDate = computeOrderDateNearStartDate({
+              startValue: dateMeta.startValue,
+              minDate: dateMeta.minDate,
+              maxDate: dateMeta.maxDate,
+            });
+            await orderDateInput.fill(computedOrderDate);
+            console.log(
+              `  [Order Date] Set near Start Date ("${dateMeta.startValue || 'N/A'}") -> ${computedOrderDate} (bounds: ${dateMeta.minDate || 'none'} .. ${dateMeta.maxDate || 'none'})`
+            );
           }
         }
 
